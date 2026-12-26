@@ -8,13 +8,13 @@ Ouvre `index.html` dans un navigateur. Aucune installation, aucun build et aucun
 
 ## Fonctions incluses
 
-- battlefield horizontal avec bases, unités automatiques, vagues progressives et boss toutes les 5 vagues ;
-- déploiement des unités avec de la nourriture produite en continu ;
+- 6 âges avec 5 batailles chacun, dont un boss, soit 30 étapes par timeline ;
+- battlefield horizontal avec unités automatiques, vagues toutes les 20 secondes, groupes grandissants et compteurs ;
+- nourriture lente dès le départ, première unité offerte au début de la bataille et amélioration en battle via la Cuisine ;
+- pièces gagnées en tuant les ennemis, même en cas de défaite, et rejouabilité des batailles pour farmer ;
 - modes attaque et défense, vitesse ×1 ou ×1,5 ;
 - compétences actives débloquées aux timelines 3, 6 et 10 ;
-- 6 âges du premier timeline : Stone, Farm, Spartan, Renaissance, Modern et Space ;
-- pièces pour débloquer les unités, améliorer la base et la production de nourriture ;
-- évolution avec coût en pièces et reset des améliorations, tandis que les cartes et les gemmes sont conservées ;
+- évolution soumise à la victoire contre le boss de l’âge, avec reset des pièces et des améliorations, mais conservation des emplacements, cartes et gemmes ;
 - cartes passives avec raretés, doubles, niveaux et bonus cumulatifs ;
 - invocations de 1 ou 10 cartes avec progression du niveau d’invocation ;
 - missions quotidiennes, récompenses simulées, réinitialisation de la sauvegarde et sauvegarde locale via `localStorage`.
