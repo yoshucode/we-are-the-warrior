@@ -6,6 +6,10 @@ Prototype de jeu de stratégie 2D inspiré de **We Are Warriors!**.
 
 Ouvre `index.html` dans un navigateur. Aucune installation, aucun build et aucune dépendance sont nécessaires.
 
+## Version autonome
+
+Ouvre `play.html` : il contient le HTML, le CSS et le JavaScript dans un seul fichier.
+
 ## Fonctions incluses
 
 - battlefield horizontal avec bases, unités automatiques, vagues progressives et boss toutes les 5 vagues ;
