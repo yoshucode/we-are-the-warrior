@@ -1,77 +1,72 @@
 (() => {
   'use strict';
 
-  const SAVE_KEY = 'we-are-the-warrior-save-v1';
-  const ROLE_STATS = {
-    melee: { cost: 10, hp: 120, damage: 12, speed: 32, range: 38, cooldown: 1 },
-    ranged: { cost: 25, hp: 45, damage: 18, speed: 28, range: 160, cooldown: 1.3 },
-    tank: { cost: 60, hp: 650, damage: 35, speed: 22, range: 44, cooldown: 1.6 },
-    siege: { cost: 90, hp: 320, damage: 55, speed: 20, range: 220, cooldown: 2.2, splash: 70 }
-  };
-  const ROLE_LABELS = { melee: 'Mêlée', ranged: 'Distance', tank: 'Tank', siege: 'Siège' };
-  const ROLE_COIN_REWARD = { melee: 1, ranged: 2, tank: 5, siege: 8 };
+  const SAVE_KEY = 'we-are-the-warrior-save-v2';
   const AGES = [
     {
       name: 'Stone Age',
       icon: '🪨',
-      evolutionCost: 0,
       units: [
         { name: 'Caveman', icon: '🧔', role: 'melee' },
         { name: 'Thrower', icon: '🪨', role: 'ranged' },
-        { name: 'Dino', icon: '🦖', role: 'tank' }
+        { name: 'Dino', icon: '🦖', role: 'tank', trait: 'armor' }
       ]
     },
     {
       name: 'Farm Age',
       icon: '🌾',
-      evolutionCost: 2500,
       units: [
         { name: 'Farmer', icon: '🌾', role: 'melee' },
         { name: 'Slinger', icon: '🪢', role: 'ranged' },
-        { name: 'Scythe', icon: '⚔️', role: 'tank' }
+        { name: 'Scythe', icon: '⚔️', role: 'tank', trait: 'cleave' }
       ]
     },
     {
       name: 'Spartan Age',
       icon: '🛡️',
-      evolutionCost: 20000,
       units: [
-        { name: 'Spartan', icon: '🛡️', role: 'melee' },
-        { name: 'Archer', icon: '🏹', role: 'ranged' },
-        { name: 'Rider', icon: '🐎', role: 'tank' }
+        { name: 'Spartan', icon: '🛡️', role: 'melee', trait: 'armor' },
+        { name: 'Archer', icon: '🏹', role: 'ranged', trait: 'pierce' },
+        { name: 'Rider', icon: '🐎', role: 'tank', trait: 'cleave' }
       ]
     },
     {
       name: 'Renaissance',
       icon: '⚔️',
-      evolutionCost: 130000,
       units: [
-        { name: 'Swordsman', icon: '⚔️', role: 'melee' },
-        { name: 'Musketeer', icon: '🔫', role: 'ranged' },
-        { name: 'Cannon', icon: '💥', role: 'siege' }
+        { name: 'Swordsman', icon: '⚔️', role: 'melee', trait: 'cleave' },
+        { name: 'Musketeer', icon: '🔫', role: 'ranged', trait: 'pierce' },
+        { name: 'Cannon', icon: '💥', role: 'siege', trait: 'splash' }
       ]
     },
     {
       name: 'Modern Age',
       icon: '🪖',
-      evolutionCost: 1000000,
       units: [
-        { name: 'Soldier', icon: '💂', role: 'melee' },
-        { name: 'Rifleman', icon: '🔫', role: 'ranged' },
-        { name: 'Tank', icon: '🛻', role: 'tank' }
+        { name: 'Soldier', icon: '💂', role: 'melee', trait: 'armor' },
+        { name: 'Rifleman', icon: '🔫', role: 'ranged', trait: 'pierce' },
+        { name: 'Tank', icon: '🛻', role: 'tank', trait: 'armor' }
       ]
     },
     {
       name: 'Space Age',
       icon: '🚀',
-      evolutionCost: 10000000,
       units: [
-        { name: 'Astro-Knight', icon: '🚀', role: 'melee' },
-        { name: 'Trooper', icon: '🤖', role: 'ranged' },
-        { name: 'Spaceship', icon: '👽', role: 'siege' }
+        { name: 'Astro-Knight', icon: '🚀', role: 'melee', trait: 'cleave' },
+        { name: 'Trooper', icon: '🤖', role: 'ranged', trait: 'pierce' },
+        { name: 'Spaceship', icon: '👽', role: 'siege', trait: 'splash' }
       ]
     }
   ];
+  const EVOLUTION_COSTS = [0, 2500, 20000, 130000, 1000000, 10000000];
+  const KILL_GOLD_BY_AGE = [1, 2, 3, 5, 8, 13];
+  const ROLE_STATS = {
+    melee: { cost: 10, hp: 120, damage: 12, speed: 32, range: 38, cooldown: 1, armor: 1 },
+    ranged: { cost: 25, hp: 38, damage: 18, speed: 28, range: 220, cooldown: 1.3, armor: 1 },
+    tank: { cost: 60, hp: 488, damage: 35, speed: 22, range: 44, cooldown: 1.6, armor: 0.7 },
+    siege: { cost: 90, hp: 320, damage: 55, speed: 20, range: 250, cooldown: 2.2, armor: 0.85, splash: 70 }
+  };
+  const ROLE_LABELS = { melee: 'Mêlée', ranged: 'Distance', tank: 'Tank', siege: 'Siège' };
   const RARITY = {
     common: { label: 'Commun', base: 0.02, step: 0.05 },
     rare: { label: 'Rare', base: 0.04, step: 0.1 },
@@ -153,15 +148,17 @@
 
   function defaultState() {
     return {
-      version: 1,
+      version: 2,
       timeline: 1,
-      ageIndex: 0,
-      maxAgeUnlocked: 0,
-      coins: 0,
+      stageIndex: 0,
+      maxStageUnlocked: 0,
+      bossBeaten: [false, false, false, false, false, false],
+      gold: 0,
       gems: 200,
-      foodLevel: 0,
-      baseLevel: 0,
-      unitUnlocks: { 0: [true, false, false] },
+      foodUpgradeLevel: 0,
+      baseUpgradeLevel: 0,
+      unitUnlocks: [true, false, false],
+      hardMode: false,
       cards: {},
       summonLevel: 1,
       summonProgress: 0,
@@ -173,11 +170,12 @@
     const base = defaultState();
     try {
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-      if (!saved || saved.version !== 1) return base;
+      if (!saved || saved.version !== 2) return base;
       return {
         ...base,
         ...saved,
-        unitUnlocks: saved.unitUnlocks || base.unitUnlocks,
+        bossBeaten: Array.isArray(saved.bossBeaten) && saved.bossBeaten.length === 6 ? saved.bossBeaten : base.bossBeaten,
+        unitUnlocks: Array.isArray(saved.unitUnlocks) && saved.unitUnlocks.length === 3 ? saved.unitUnlocks : base.unitUnlocks,
         cards: saved.cards || {},
         daily: {
           ...base.daily,
@@ -210,28 +208,44 @@
     return number.toLocaleString('fr-FR');
   }
 
+  function currentAgeIndex() {
+    return Math.floor(state.stageIndex / 5);
+  }
+
+  function currentBattleIndex() {
+    return state.stageIndex % 5;
+  }
+
   function currentAge() {
-    return AGES[state.ageIndex];
+    return AGES[currentAgeIndex()];
   }
 
-  function getUnlockedUnits() {
-    return state.unitUnlocks[state.ageIndex] || [true, false, false];
+  function isBossBattle() {
+    return currentBattleIndex() === 4;
   }
 
-  function coinScale() {
-    return Math.pow(10, state.ageIndex) * (1 + (state.timeline - 1) * 0.5);
+  function isReplay() {
+    return state.stageIndex < state.maxStageUnlocked;
   }
 
-  function playerScale() {
-    return Math.pow(2, state.ageIndex) * (1 + (state.timeline - 1) * 0.15);
+  function timelineEnemyMultiplier() {
+    return Math.pow(1.2, Math.max(0, state.timeline - 2));
   }
 
-  function enemyScale() {
-    return Math.pow(2.5, state.ageIndex) * (1 + (state.timeline - 1) * 0.35);
+  function timelineGoldMultiplier() {
+    return Math.pow(1.8, state.timeline - 1);
   }
 
-  function foodScale() {
-    return (1 + state.ageIndex * 0.5) * (1 + (state.timeline - 1) * 0.2);
+  function ageStatMultiplier() {
+    return Math.pow(1.8, currentAgeIndex());
+  }
+
+  function ageFoodMultiplier() {
+    return 1 + currentAgeIndex() * 0.6;
+  }
+
+  function hardModeMultiplier() {
+    return state.hardMode ? 1.2 : 1;
   }
 
   function getCardBonuses() {
@@ -249,33 +263,42 @@
 
   function getFoodRate() {
     const bonuses = getCardBonuses();
-    return (1 + state.foodLevel * 0.25) * (1 + state.ageIndex * 0.25) * (1 + bonuses.foodRate);
+    const kitchen = battle && battle.active ? 1 + battle.kitchenLevel * 0.2 : 1;
+    return 0.18 * (1 + state.foodUpgradeLevel * 0.2) * ageFoodMultiplier() * (1 + bonuses.foodRate) * kitchen;
   }
 
   function getPlayerBaseMax() {
     const bonuses = getCardBonuses();
-    return (200 + state.baseLevel * 50) * Math.pow(2, state.ageIndex) * (1 + bonuses.baseHealth);
+    return (200 + state.baseUpgradeLevel * 50) * ageStatMultiplier() * (1 + bonuses.baseHealth);
   }
 
   function getEnemyBaseMax() {
-    return 800 * enemyScale();
+    return 500 * ageStatMultiplier() * timelineEnemyMultiplier() * hardModeMultiplier() * (1 + currentBattleIndex() * 0.1);
   }
 
   function getUnitFoodCost(unitIndex) {
-    const unit = currentAge().units[unitIndex];
-    return Math.ceil(ROLE_STATS[unit.role].cost * foodScale());
+    return ROLE_STATS[currentAge().units[unitIndex].role].cost;
   }
 
   function getUnitUnlockCost(unitIndex) {
-    return [0, 100, 400][unitIndex] * coinScale();
+    return [0, 100, 400][unitIndex];
   }
 
   function getFoodUpgradeCost() {
-    return Math.ceil(50 * Math.pow(1.6, state.foodLevel) * coinScale());
+    return Math.ceil(50 * Math.pow(1.6, state.foodUpgradeLevel));
   }
 
   function getBaseUpgradeCost() {
-    return Math.ceil(40 * Math.pow(1.65, state.baseLevel) * coinScale());
+    return Math.ceil(40 * Math.pow(1.65, state.baseUpgradeLevel));
+  }
+
+  function getEvolutionCost() {
+    return EVOLUTION_COSTS[currentAgeIndex()];
+  }
+
+  function getKitchenCost() {
+    const level = battle ? battle.kitchenLevel : 0;
+    return Math.ceil(2 * ROLE_STATS.melee.cost * Math.pow(1.6, level));
   }
 
   function updateQuest(id, amount) {
@@ -291,7 +314,9 @@
     return {
       active: true,
       result: null,
-      food: 0,
+      wasReplay: false,
+      reward: 0,
+      food: ROLE_STATS.melee.cost,
       coinsEarned: 0,
       playerBaseHp: playerMax,
       enemyBaseHp: enemyMax,
@@ -300,13 +325,18 @@
       units: [],
       enemies: [],
       projectiles: [],
+      spawnQueue: [],
       wave: 0,
-      waveTimer: 8,
-      trickleTimer: 8,
+      waveTimer: 0.5,
+      trickleTimer: 4,
       elapsed: 0,
       nextLane: 0,
+      kitchenLevel: 0,
+      kitchenUnlocked: state.stageIndex >= 1,
       skillsUsed: {},
       rallyTimer: 0,
+      bannerText: '',
+      bannerTimer: 0,
       bonuses: getCardBonuses()
     };
   }
@@ -326,42 +356,92 @@
     message.classList.remove('hidden');
     message.innerHTML = `
       <h3>${age.icon} ${age.name}</h3>
-      <p>Timeline ${state.timeline} · Déploie tes unités avec la nourriture et détruis la base ennemie.</p>
+      <p>Bataille ${currentBattleIndex() + 1} / 5${isBossBattle() ? ' · Boss' : ''} · Timeline ${state.timeline}. Déploie tes unités et détruis la base ennemie.</p>
       <button id="start-battle" class="primary-button">Commencer la bataille</button>
     `;
     $('start-battle').addEventListener('click', startBattle);
     renderAll();
   }
 
+  function goToNextStage() {
+    if (state.stageIndex < 29) state.stageIndex += 1;
+    battle = null;
+    saveState();
+    showIdleMessage();
+  }
+
+  function advanceTimeline() {
+    state.timeline += 1;
+    state.stageIndex = 0;
+    state.maxStageUnlocked = 0;
+    state.bossBeaten = [false, false, false, false, false, false];
+    state.gold = 0;
+    state.foodUpgradeLevel = 0;
+    state.baseUpgradeLevel = 0;
+    state.hardMode = false;
+    battle = null;
+    saveState();
+    showIdleMessage();
+  }
+
+  function continueAfterBoss() {
+    if (currentAgeIndex() >= AGES.length - 1) {
+      advanceTimeline();
+      return;
+    }
+    state.hardMode = true;
+    if (state.stageIndex < 29) state.stageIndex += 1;
+    battle = null;
+    saveState();
+    showIdleMessage();
+  }
+
   function showBattleResult(result) {
     const message = $('battle-message');
     const won = result === 'win';
-    const finalAge = state.ageIndex === AGES.length - 1;
+    const boss = isBossBattle();
+    const ageIndex = currentAgeIndex();
     message.classList.remove('hidden');
+    if (!won) {
+      message.innerHTML = `
+        <h3>Défaite</h3>
+        <p>Ta base est détruite, mais tu conserves les pièces gagnées.<br>Pièces gagnées : ${formatNumber(battle.reward)}</p>
+        <button id="battle-continue" class="primary-button">Réessayer</button>
+      `;
+      $('battle-continue').addEventListener('click', startBattle);
+      return;
+    }
+    if (boss && ageIndex < AGES.length - 1) {
+      const cost = getEvolutionCost();
+      message.innerHTML = `
+        <h3>Boss vaincu !</h3>
+        <p>Pièces gagnées : ${formatNumber(battle.reward)}<br>Évolue maintenant ou continue avec des ennemis plus forts.</p>
+        <div class="battle-actions">
+          <button id="evolve-result" class="primary-button" ${state.gold < cost ? 'disabled' : ''}>Évoluer · ${formatNumber(cost)} 🪙</button>
+          <button id="continue-result" class="secondary-button">Continuer sans évoluer</button>
+        </div>
+      `;
+      $('evolve-result').addEventListener('click', evolve);
+      $('continue-result').addEventListener('click', continueAfterBoss);
+      return;
+    }
+    if (boss && ageIndex === AGES.length - 1) {
+      message.innerHTML = `
+        <h3>Timeline terminée !</h3>
+        <p>Pièces gagnées : ${formatNumber(battle.reward)}</p>
+        <button id="battle-continue" class="primary-button">Nouvelle timeline</button>
+      `;
+      $('battle-continue').addEventListener('click', advanceTimeline);
+      return;
+    }
     message.innerHTML = `
-      <h3>${won ? 'Victoire !' : 'Défaite'}</h3>
-      <p>${won ? 'La base ennemie est détruite.' : 'Ta base est détruite, mais tu conserves les pièces gagnées.'}<br>Pièces gagnées : ${formatNumber(battle.coinsEarned)}</p>
-      <button id="battle-continue" class="primary-button">${won ? (finalAge ? 'Nouvelle timeline' : 'Bataille suivante') : 'Réessayer'}</button>
+      <h3>Victoire !</h3>
+      <p>Pièces gagnées : ${formatNumber(battle.reward)}</p>
+      <button id="battle-continue" class="primary-button">${battle.wasReplay ? 'Rejouer' : 'Bataille suivante'}</button>
     `;
     $('battle-continue').addEventListener('click', () => {
-      if (!won) {
-        startBattle();
-        return;
-      }
-      if (finalAge) {
-        state.timeline += 1;
-        state.ageIndex = 0;
-        state.maxAgeUnlocked = 0;
-        state.coins = 0;
-        state.foodLevel = 0;
-        state.baseLevel = 0;
-        state.unitUnlocks = { 0: [true, false, false] };
-      } else {
-        state.ageIndex += 1;
-        state.maxAgeUnlocked = Math.max(state.maxAgeUnlocked, state.ageIndex);
-        state.unitUnlocks[state.ageIndex] = state.unitUnlocks[state.ageIndex] || [true, false, false];
-      }
-      showIdleMessage();
+      if (battle.wasReplay) startBattle();
+      else goToNextStage();
     });
   }
 
@@ -369,43 +449,57 @@
     if (!battle || !battle.active) return;
     battle.active = false;
     battle.result = result;
-    const winBonus = result === 'win' ? 100 * coinScale() * (1 + battle.bonuses.coinGain) : 0;
-    const reward = Math.floor(battle.coinsEarned + winBonus);
-    state.coins += reward;
-    updateQuest('coins', reward);
+    battle.wasReplay = isReplay();
+    const winBonus = result === 'win' ? 50 * KILL_GOLD_BY_AGE[currentAgeIndex()] * timelineGoldMultiplier() * (1 + battle.bonuses.coinGain) : 0;
+    battle.reward = Math.floor(battle.coinsEarned + winBonus);
+    state.gold += battle.reward;
+    updateQuest('coins', battle.reward);
     if (result === 'win') {
       updateQuest('win', 1);
-      state.maxAgeUnlocked = Math.max(state.maxAgeUnlocked, Math.min(state.ageIndex + 1, AGES.length - 1));
+      if (!battle.wasReplay) {
+        if (state.stageIndex < 29) state.maxStageUnlocked = Math.max(state.maxStageUnlocked, state.stageIndex + 1);
+        if (isBossBattle()) state.bossBeaten[currentAgeIndex()] = true;
+      }
     }
     saveState();
     renderAll();
     showBattleResult(result);
   }
 
-  function spawnUnit(side, unitIndex, lane) {
+  function spawnUnit(side, unitIndex, lane, boss = false) {
     const unit = currentAge().units[unitIndex];
     const role = ROLE_STATS[unit.role];
     const isPlayer = side === 'player';
-    const scale = isPlayer ? playerScale() : enemyScale();
+    const scale = ageStatMultiplier() * (isPlayer ? 1 : timelineEnemyMultiplier() * hardModeMultiplier());
     const healthBonus = isPlayer ? 1 + battle.bonuses.health : 1;
     const damageBonus = isPlayer ? 1 + battle.bonuses.damage : 1;
-    const hp = role.hp * scale * healthBonus;
+    let hp = role.hp * scale * healthBonus;
+    let damage = role.damage * scale * damageBonus;
+    let icon = unit.icon;
+    if (boss) {
+      hp *= 3;
+      damage *= 1.5;
+      icon = '👑';
+    }
     const unitObject = {
       side,
       unitIndex,
-      icon: unit.icon,
+      icon,
       role: unit.role,
+      trait: unit.trait || null,
+      armor: (role.armor || 1) * (unit.trait === 'armor' ? 0.85 : 1),
       x: isPlayer ? 110 : 850,
       y: 110 + lane * 90,
       lane,
       hp,
       maxHp: hp,
-      damage: role.damage * scale * damageBonus,
+      damage,
       speed: role.speed,
       range: role.range,
       cooldown: role.cooldown,
       attackTimer: Math.random() * 0.4,
       splash: role.splash || 0,
+      boss,
       dead: false
     };
     if (isPlayer) battle.units.push(unitObject);
@@ -415,7 +509,7 @@
 
   function deployPlayerUnit(unitIndex) {
     if (!battle || !battle.active) return;
-    if (!getUnlockedUnits()[unitIndex]) return;
+    if (!state.unitUnlocks[unitIndex]) return;
     const cost = getUnitFoodCost(unitIndex);
     if (battle.food < cost) return;
     battle.food -= cost;
@@ -426,24 +520,60 @@
     saveState();
   }
 
+  function getStageRecipe() {
+    const ageIndex = currentAgeIndex();
+    const battleIndex = currentBattleIndex();
+    const density = 1 + ageIndex * 0.44;
+    const base = [
+      { melee: 3, ranged: 0, heavy: 0 },
+      { melee: 3, ranged: 2, heavy: 0 },
+      { melee: 4, ranged: 2, heavy: 1 },
+      { melee: 4, ranged: 3, heavy: 2 },
+      { melee: 5, ranged: 3, heavy: 2 }
+    ];
+    const factor = density * (1 + battleIndex * 0.08);
+    return base.map(wave => ({
+      melee: Math.max(1, Math.round(wave.melee * factor)),
+      ranged: Math.round(wave.ranged * factor),
+      heavy: Math.round(wave.heavy * factor)
+    }));
+  }
+
+  function getWaveCounts(waveIndex) {
+    const recipe = getStageRecipe();
+    const source = recipe[Math.min(waveIndex, recipe.length - 1)];
+    const repeat = Math.max(0, waveIndex - recipe.length + 1);
+    const growth = Math.pow(1.22, repeat);
+    return {
+      melee: Math.max(1, Math.round(source.melee * growth)),
+      ranged: Math.round(source.ranged * growth),
+      heavy: Math.round(source.heavy * growth)
+    };
+  }
+
   function spawnEnemyWave() {
+    const waveIndex = battle.wave;
+    const counts = getWaveCounts(waveIndex);
+    const entries = [];
+    let lane = 0;
+    let delay = 0;
+    const add = (unitIndex, count) => {
+      for (let index = 0; index < count; index += 1) {
+        entries.push({ unitIndex, lane: lane % 3, time: battle.elapsed + delay });
+        lane += 1;
+        delay += 0.4;
+      }
+    };
+    add(0, counts.melee);
+    add(1, counts.ranged);
+    add(2, counts.heavy);
+    if (isBossBattle() && waveIndex === getStageRecipe().length - 1) {
+      entries.push({ unitIndex: 2, lane: 1, time: battle.elapsed + delay, boss: true });
+    }
+    battle.spawnQueue.push(...entries);
     battle.wave += 1;
-    const wave = battle.wave;
-    const count = Math.min(12, Math.max(3, Math.round(3 * Math.pow(1.22, wave - 1))));
-    const bossWave = wave % 5 === 0;
-    for (let index = 0; index < count; index += 1) {
-      let unitIndex = 0;
-      if (wave >= 2 && index % 3 === 2) unitIndex = 1;
-      if (wave >= 3 && index % 4 === 3) unitIndex = 2;
-      spawnUnit('enemy', unitIndex, index % 3);
-    }
-    if (bossWave) {
-      const boss = spawnUnit('enemy', 2, 1);
-      boss.hp *= 3;
-      boss.maxHp *= 3;
-      boss.damage *= 1.5;
-      boss.icon = '👑';
-    }
+    battle.bannerText = `Vague ${battle.wave} · ${counts.melee} mêlée · ${counts.ranged} distance · ${counts.heavy} lourd`;
+    battle.bannerTimer = 3;
   }
 
   function findTarget(unit, opponents) {
@@ -460,25 +590,36 @@
     return target;
   }
 
-  function registerDeath(unit, attackerSide) {
+  function getDamageMultiplier(attacker, target) {
+    if (!attacker) return 1;
+    let multiplier = 1;
+    if (attacker.role === 'melee' && target.role === 'ranged') multiplier *= 1.5;
+    if (attacker.role === 'ranged' && target.role === 'melee') multiplier *= 1.5;
+    if (target.role === 'tank' && attacker.role === 'melee') multiplier *= 0.5;
+    if (target.armor && attacker.trait !== 'pierce') multiplier *= target.armor;
+    return multiplier;
+  }
+
+  function registerDeath(unit, attacker) {
     if (unit.dead) return;
     unit.dead = true;
-    if (unit.side === 'enemy' && attackerSide === 'player') {
-      battle.coinsEarned += ROLE_COIN_REWARD[unit.role] * coinScale() * (1 + battle.bonuses.coinGain);
+    if (unit.side === 'enemy' && attacker && attacker.side === 'player') {
+      const roleMultiplier = unit.role === 'tank' ? 5 : unit.role === 'siege' ? 3 : 1;
+      battle.coinsEarned += KILL_GOLD_BY_AGE[currentAgeIndex()] * roleMultiplier * timelineGoldMultiplier() * (1 + battle.bonuses.coinGain);
     }
   }
 
-  function dealDamage(target, amount, attackerSide, splash = 0) {
+  function dealDamage(target, amount, attacker, splash = 0) {
     if (!target || target.dead) return;
-    target.hp -= amount;
-    if (target.hp <= 0) registerDeath(target, attackerSide);
+    target.hp -= amount * getDamageMultiplier(attacker, target);
+    if (target.hp <= 0) registerDeath(target, attacker);
     if (splash > 0) {
       const opponents = target.side === 'enemy' ? battle.units : battle.enemies;
       opponents.forEach(opponent => {
         if (opponent === target || opponent.dead || opponent.lane !== target.lane) return;
         if (Math.abs(opponent.x - target.x) <= splash) {
-          opponent.hp -= amount * 0.5;
-          if (opponent.hp <= 0) registerDeath(opponent, attackerSide);
+          opponent.hp -= amount * 0.5 * getDamageMultiplier(attacker, opponent);
+          if (opponent.hp <= 0) registerDeath(opponent, attacker);
         }
       });
     }
@@ -495,13 +636,13 @@
         x: unit.x,
         y: unit.y,
         target,
+        attacker: unit,
         damage,
         splash: unit.splash,
-        side: unit.side,
         speed: 420
       });
     } else {
-      dealDamage(target, damage, unit.side);
+      dealDamage(target, damage, unit);
     }
   }
 
@@ -509,7 +650,7 @@
     const damage = getEffectiveDamage(unit);
     if (isPlayer) {
       battle.enemyBaseHp -= damage;
-      battle.coinsEarned += 0.5 * coinScale() * (1 + battle.bonuses.coinGain);
+      battle.coinsEarned += 0.5 * KILL_GOLD_BY_AGE[currentAgeIndex()] * timelineGoldMultiplier() * (1 + battle.bonuses.coinGain);
       if (battle.enemyBaseHp <= 0) endBattle('win');
     } else {
       battle.playerBaseHp -= damage;
@@ -568,7 +709,7 @@
       const dy = target.y - projectile.y;
       const distance = Math.hypot(dx, dy);
       if (distance < 12) {
-        dealDamage(target, projectile.damage, projectile.side, projectile.splash);
+        dealDamage(target, projectile.damage, projectile.attacker, projectile.splash);
         projectile.dead = true;
       } else {
         projectile.x += (dx / distance) * projectile.speed * dt;
@@ -584,15 +725,20 @@
     battle.elapsed += dt;
     battle.food += getFoodRate() * dt;
     if (battle.rallyTimer > 0) battle.rallyTimer = Math.max(0, battle.rallyTimer - dt);
+    if (battle.bannerTimer > 0) battle.bannerTimer = Math.max(0, battle.bannerTimer - dt);
     battle.waveTimer -= dt;
     if (battle.waveTimer <= 0) {
       spawnEnemyWave();
-      battle.waveTimer = 18;
+      battle.waveTimer = 20;
     }
     battle.trickleTimer -= dt;
     if (battle.trickleTimer <= 0) {
       spawnUnit('enemy', 0, Math.floor(Math.random() * 3));
-      battle.trickleTimer = 3;
+      battle.trickleTimer = 4;
+    }
+    while (battle.spawnQueue.length && battle.spawnQueue[0].time <= battle.elapsed) {
+      const item = battle.spawnQueue.shift();
+      spawnUnit('enemy', item.unitIndex, item.lane, item.boss);
     }
     battle.units.forEach(unit => updateUnit(unit, battle.enemies, dt, true));
     battle.enemies.forEach(unit => updateUnit(unit, battle.units, dt, false));
@@ -646,21 +792,30 @@
     battle.projectiles.forEach(projectile => {
       ctx.beginPath();
       ctx.arc(projectile.x, projectile.y, 5, 0, Math.PI * 2);
-      ctx.fillStyle = projectile.side === 'player' ? '#f4c95d' : '#ff9f9f';
+      ctx.fillStyle = projectile.attacker.side === 'player' ? '#f4c95d' : '#ff9f9f';
       ctx.fill();
     });
+    if (battle.bannerTimer > 0) {
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(canvas.width / 2 - 250, 12, 500, 42);
+      ctx.fillStyle = '#f3f6fa';
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(battle.bannerText, canvas.width / 2, 39);
+    }
   }
 
   function renderResources() {
-    $('coins').textContent = formatNumber(state.coins);
+    $('gold').textContent = formatNumber(state.gold);
     $('gems').textContent = formatNumber(state.gems);
     $('timeline-label').textContent = `Timeline ${state.timeline}`;
-    $('age-position').textContent = `Âge ${state.ageIndex + 1} / ${AGES.length}`;
+    $('age-position').textContent = `Âge ${currentAgeIndex() + 1} · Bataille ${currentBattleIndex() + 1} / 5${isBossBattle() ? ' · Boss' : ''}`;
     $('age-name').textContent = `${currentAge().icon} ${currentAge().name}`;
-    $('previous-age').disabled = battle && battle.active || state.ageIndex <= 0;
-    $('next-age').disabled = battle && battle.active || state.ageIndex >= state.maxAgeUnlocked;
+    $('previous-age').disabled = Boolean(battle && battle.active) || state.stageIndex <= 0;
+    $('next-age').disabled = Boolean(battle && battle.active) || state.stageIndex >= state.maxStageUnlocked;
     $('mode-toggle').textContent = `Mode : ${battleMode === 'attack' ? 'Attaque' : 'Défense'}`;
     $('speed-toggle').textContent = `Vitesse ×${battleSpeed}`;
+    $('hard-mode-warning').hidden = !state.hardMode;
   }
 
   function renderBattleStatus() {
@@ -676,22 +831,25 @@
     $('food-rate').textContent = getFoodRate().toFixed(2);
     $('battle-coins').textContent = formatNumber(battle ? battle.coinsEarned : 0);
     if (battle && battle.active) {
-      const nextWave = battle.wave + 1;
-      const bossLabel = nextWave % 5 === 0 ? ' · Boss' : '';
+      const nextIndex = battle.wave;
+      const counts = getWaveCounts(nextIndex);
+      const bossLabel = isBossBattle() && nextIndex === getStageRecipe().length - 1 ? ' · Boss' : '';
       const rallyLabel = battle.rallyTimer > 0 ? ` · Rally ${Math.ceil(battle.rallyTimer)} s` : '';
-      $('wave-info').textContent = `Vague ${nextWave} dans ${Math.max(0, Math.ceil(battle.waveTimer))} s${bossLabel}${rallyLabel}`;
+      $('wave-info').textContent = `Vague ${nextIndex + 1} dans ${Math.max(0, Math.ceil(battle.waveTimer))} s · ${counts.melee}M ${counts.ranged}D ${counts.heavy}L${bossLabel}${rallyLabel}`;
     } else {
-      $('wave-info').textContent = 'Vague 1 dans 8 s';
+      $('wave-info').textContent = 'Vague 1 imminente';
     }
+    const kitchenActive = Boolean(battle && battle.active);
+    $('kitchen-button').textContent = kitchenActive ? `Cuisine ${battle.kitchenLevel}/5` : 'Cuisine';
+    $('kitchen-button').disabled = !kitchenActive || !battle.kitchenUnlocked || battle.kitchenLevel >= 5 || battle.food < getKitchenCost();
     updateUnitButtons();
   }
 
   function renderUnitDock() {
     const age = currentAge();
-    const unlocked = getUnlockedUnits();
     $('unit-dock').innerHTML = age.units.map((unit, index) => {
       const role = ROLE_STATS[unit.role];
-      const locked = !unlocked[index];
+      const locked = !state.unitUnlocks[index];
       const meta = locked ? `Verrouillé · ${formatNumber(getUnitUnlockCost(index))} 🪙` : ROLE_LABELS[unit.role];
       return `
         <button class="unit-card ${locked ? 'locked' : ''}" data-unit="${index}" ${locked ? 'disabled' : ''}>
@@ -709,7 +867,7 @@
 
   function updateUnitButtons() {
     document.querySelectorAll('.unit-card').forEach((button, index) => {
-      const locked = !getUnlockedUnits()[index];
+      const locked = !state.unitUnlocks[index];
       const cost = getUnitFoodCost(index);
       const battleActive = Boolean(battle && battle.active);
       button.disabled = !battleActive || locked || battle.food < cost;
@@ -736,7 +894,7 @@
     if (!skill || !battle || !battle.active || state.timeline < skill.unlockTimeline || battle.skillsUsed[skillId]) return;
     battle.skillsUsed[skillId] = true;
     if (skillId === 'meteor') {
-      battle.enemies.forEach(enemy => dealDamage(enemy, 100 * playerScale() * (1 + battle.bonuses.damage), 'player'));
+      battle.enemies.forEach(enemy => dealDamage(enemy, 100 * ageStatMultiplier() * (1 + battle.bonuses.damage), { side: 'player', role: 'siege', trait: 'pierce' }));
     }
     if (skillId === 'rally') battle.rallyTimer = 10;
     if (skillId === 'heal') battle.playerBaseHp = Math.min(battle.playerMaxHp, battle.playerBaseHp + battle.playerMaxHp * 0.5);
@@ -746,34 +904,34 @@
   }
 
   function renderUpgrades() {
-    const unlocked = getUnlockedUnits();
-    const age = currentAge();
-    const nextAge = AGES[state.ageIndex + 1];
-    const evolveCost = nextAge ? nextAge.evolutionCost : null;
-    $('evolve-button').textContent = nextAge ? `Évoluer · ${formatNumber(evolveCost)} 🪙` : 'Timeline maximale';
-    $('evolve-button').disabled = Boolean(battle && battle.active) || !nextAge || state.coins < evolveCost;
+    const ageIndex = currentAgeIndex();
+    const bossBeaten = state.bossBeaten[ageIndex];
+    const evolveCost = getEvolutionCost();
+    $('evolve-button').textContent = bossBeaten ? `Évoluer · ${formatNumber(evolveCost)} 🪙` : 'Boss requis';
+    $('evolve-button').disabled = Boolean(battle && battle.active) || !bossBeaten || state.gold < evolveCost;
     const upgrades = [
       {
         title: 'Production de nourriture',
-        description: `Niveau ${state.foodLevel} · +0,25 de nourriture/seconde par niveau`,
+        description: `Niveau ${state.foodUpgradeLevel} · +20 % de nourriture par niveau`,
         cost: getFoodUpgradeCost(),
         action: 'food'
       },
       {
         title: 'Santé de la base',
-        description: `Niveau ${state.baseLevel} · +50 de vie de base par niveau`,
+        description: `Niveau ${state.baseUpgradeLevel} · +50 de vie de base par niveau`,
         cost: getBaseUpgradeCost(),
         action: 'base'
       }
     ];
     [1, 2].forEach(index => {
-      const unit = age.units[index];
+      const unit = currentAge().units[index];
+      const unlocked = state.unitUnlocks[index];
       upgrades.push({
         title: `Débloquer ${unit.icon} ${unit.name}`,
-        description: unlocked[index] ? 'Unité déjà débloquée pour cet âge' : `${ROLE_LABELS[unit.role]} · ${formatNumber(getUnitUnlockCost(index))} pièces`,
+        description: unlocked ? 'Emplacement déjà débloqué' : `${ROLE_LABELS[unit.role]} · acheté une fois pour tous les âges`,
         cost: getUnitUnlockCost(index),
         action: `unlock-${index}`,
-        unlocked: unlocked[index]
+        unlocked
       });
     });
     $('upgrade-list').innerHTML = upgrades.map(upgrade => `
@@ -782,7 +940,7 @@
           <h3>${upgrade.title}</h3>
           <p>${upgrade.description}</p>
         </div>
-        <button class="primary-button upgrade-action" data-action="${upgrade.action}" ${upgrade.unlocked || (battle && battle.active) || state.coins < upgrade.cost ? 'disabled' : ''}>
+        <button class="primary-button upgrade-action" data-action="${upgrade.action}" ${upgrade.unlocked || (battle && battle.active) || state.gold < upgrade.cost ? 'disabled' : ''}>
           ${upgrade.unlocked ? 'Débloquée' : `${formatNumber(upgrade.cost)} 🪙`}
         </button>
       </div>
@@ -932,9 +1090,9 @@
 
   function buyFoodUpgrade() {
     const cost = getFoodUpgradeCost();
-    if ((battle && battle.active) || state.coins < cost) return;
-    state.coins -= cost;
-    state.foodLevel += 1;
+    if ((battle && battle.active) || state.gold < cost) return;
+    state.gold -= cost;
+    state.foodUpgradeLevel += 1;
     updateQuest('upgrades', 1);
     saveState();
     renderAll();
@@ -942,9 +1100,9 @@
 
   function buyBaseUpgrade() {
     const cost = getBaseUpgradeCost();
-    if ((battle && battle.active) || state.coins < cost) return;
-    state.coins -= cost;
-    state.baseLevel += 1;
+    if ((battle && battle.active) || state.gold < cost) return;
+    state.gold -= cost;
+    state.baseUpgradeLevel += 1;
     updateQuest('upgrades', 1);
     saveState();
     renderAll();
@@ -952,35 +1110,49 @@
 
   function unlockUnit(unitIndex) {
     const cost = getUnitUnlockCost(unitIndex);
-    const unlocked = getUnlockedUnits();
-    if ((battle && battle.active) || unlocked[unitIndex] || state.coins < cost) return;
-    state.coins -= cost;
-    unlocked[unitIndex] = true;
-    state.unitUnlocks[state.ageIndex] = unlocked;
+    if ((battle && battle.active) || state.unitUnlocks[unitIndex] || state.gold < cost) return;
+    state.gold -= cost;
+    state.unitUnlocks[unitIndex] = true;
     updateQuest('upgrades', 1);
     saveState();
     renderAll();
   }
 
+  function buyKitchen() {
+    if (!battle || !battle.active || !battle.kitchenUnlocked || battle.kitchenLevel >= 5) return;
+    const cost = getKitchenCost();
+    if (battle.food < cost) return;
+    battle.food -= cost;
+    battle.kitchenLevel += 1;
+    renderBattleStatus();
+  }
+
   function evolve() {
-    const nextAge = AGES[state.ageIndex + 1];
-    if ((battle && battle.active) || !nextAge) return;
-    if (state.coins < nextAge.evolutionCost) return;
-    state.coins = 0;
-    state.foodLevel = 0;
-    state.baseLevel = 0;
-    state.ageIndex += 1;
-    state.maxAgeUnlocked = Math.max(state.maxAgeUnlocked, state.ageIndex);
-    state.unitUnlocks[state.ageIndex] = [true, false, false];
+    if (battle && battle.active) return;
+    const ageIndex = currentAgeIndex();
+    if (!state.bossBeaten[ageIndex]) return;
+    const cost = getEvolutionCost();
+    if (state.gold < cost) return;
+    if (ageIndex >= AGES.length - 1) {
+      advanceTimeline();
+      return;
+    }
+    state.gold = 0;
+    state.foodUpgradeLevel = 0;
+    state.baseUpgradeLevel = 0;
+    state.hardMode = false;
+    state.stageIndex = (ageIndex + 1) * 5;
+    state.maxStageUnlocked = Math.max(state.maxStageUnlocked, state.stageIndex);
+    battle = null;
     saveState();
     showIdleMessage();
   }
 
-  function changeAge(direction) {
+  function changeStage(direction) {
     if (battle && battle.active) return;
-    const nextIndex = state.ageIndex + direction;
-    if (nextIndex < 0 || nextIndex > state.maxAgeUnlocked) return;
-    state.ageIndex = nextIndex;
+    const nextIndex = state.stageIndex + direction;
+    if (nextIndex < 0 || nextIndex > state.maxStageUnlocked) return;
+    state.stageIndex = nextIndex;
     saveState();
     showIdleMessage();
   }
@@ -994,8 +1166,8 @@
     tab.addEventListener('click', () => switchTab(tab.dataset.tab));
   });
   $('start-battle').addEventListener('click', startBattle);
-  $('previous-age').addEventListener('click', () => changeAge(-1));
-  $('next-age').addEventListener('click', () => changeAge(1));
+  $('previous-age').addEventListener('click', () => changeStage(-1));
+  $('next-age').addEventListener('click', () => changeStage(1));
   $('mode-toggle').addEventListener('click', () => {
     battleMode = battleMode === 'attack' ? 'defense' : 'attack';
     renderResources();
@@ -1004,6 +1176,7 @@
     battleSpeed = battleSpeed === 1 ? 1.5 : 1;
     renderResources();
   });
+  $('kitchen-button').addEventListener('click', buyKitchen);
   $('unit-dock').addEventListener('click', event => {
     const button = event.target.closest('[data-unit]');
     if (button && !button.disabled) deployPlayerUnit(Number(button.dataset.unit));

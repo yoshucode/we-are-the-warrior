@@ -14,7 +14,7 @@
         <h1>We Are the Warrior</h1>
       </div>
       <div class="resources">
-        <span class="resource coins">🪙 <strong id="coins">0</strong></span>
+        <span class="resource coins">🪙 <strong id="gold">0</strong></span>
         <span class="resource gems">💎 <strong id="gems">0</strong></span>
         <span class="resource">🕰️ <strong id="timeline-label">Timeline 1</strong></span>
       </div>
@@ -30,7 +30,7 @@
     <section id="tab-battle" class="tab-panel active">
       <div class="battle-header">
         <div>
-          <p class="eyebrow" id="age-position">Âge 1 / 6</p>
+          <p class="eyebrow" id="age-position">Âge 1 · Bataille 1 / 5</p>
           <h2 id="age-name">Stone Age</h2>
         </div>
         <div class="battle-actions">
@@ -38,8 +38,10 @@
           <button id="next-age" class="icon-button" title="Bataille suivante">→</button>
           <button id="mode-toggle" class="secondary-button">Mode : Attaque</button>
           <button id="speed-toggle" class="secondary-button">Vitesse ×1</button>
+          <button id="kitchen-button" class="secondary-button">Cuisine</button>
         </div>
       </div>
+      <p id="hard-mode-warning" class="hint" hidden>Forces ennemies augmentées : évoluez d’abord.</p>
 
       <div class="base-bars">
         <div class="base-bar player">
@@ -67,7 +69,7 @@
         <span>🍖 <strong id="food">0</strong> nourriture</span>
         <span>+<strong id="food-rate">1.00</strong>/s</span>
         <span>🪙 <strong id="battle-coins">0</strong> gagnées</span>
-        <span id="wave-info">Vague 1 dans 8 s</span>
+        <span id="wave-info">Vague 1 imminente</span>
       </div>
 
       <div id="unit-dock" class="unit-dock"></div>
@@ -83,7 +85,7 @@
         <button id="evolve-button" class="primary-button">Évoluer</button>
       </div>
       <div id="upgrade-list" class="upgrade-list"></div>
-      <p class="hint">L’évolution avance d’un âge, paie le coût indiqué et remet à zéro les pièces ainsi que les améliorations. Les cartes et les gemmes sont conservées.</p>
+      <p class="hint">L’évolution exige d’avoir vaincu le boss de l’âge, paie le coût indiqué et remet à zéro les pièces ainsi que les améliorations. Les emplacements d’unités, les cartes et les gemmes sont conservés.</p>
     </section>
 
     <section id="tab-cards" class="tab-panel">
