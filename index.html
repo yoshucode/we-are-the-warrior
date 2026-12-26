@@ -67,9 +67,11 @@
         <span>🍖 <strong id="food">0</strong> nourriture</span>
         <span>+<strong id="food-rate">1.00</strong>/s</span>
         <span>🪙 <strong id="battle-coins">0</strong> gagnées</span>
+        <span id="wave-info">Vague 1 dans 8 s</span>
       </div>
 
       <div id="unit-dock" class="unit-dock"></div>
+      <div id="skill-dock" class="skill-dock"></div>
     </section>
 
     <section id="tab-upgrades" class="tab-panel">
@@ -98,7 +100,7 @@
       <div class="summon-level">
         <div>
           <strong>Niveau d’invocation <span id="summon-level">1</span></strong>
-          <p>Plus le niveau monte, plus les raretés augmentent.</p>
+          <p id="summon-odds">Probabilités de rareté</p>
         </div>
         <div class="bar"><div id="summon-progress-fill"></div></div>
         <span id="summon-progress-text">0 / 10</span>
@@ -113,7 +115,10 @@
           <p class="eyebrow">Chaque jour</p>
           <h2>Missions quotidiennes</h2>
         </div>
-        <button id="simulated-ad" class="secondary-button">Pub simulée · +100 💎</button>
+        <div class="battle-actions">
+          <button id="simulated-ad" class="secondary-button">Pub simulée · +100 💎</button>
+          <button id="reset-save" class="secondary-button danger-button">Réinitialiser la sauvegarde</button>
+        </div>
       </div>
       <div id="quest-list" class="quest-list"></div>
     </section>

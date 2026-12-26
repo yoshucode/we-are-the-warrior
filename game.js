@@ -9,6 +9,7 @@
     siege: { cost: 90, hp: 320, damage: 55, speed: 20, range: 220, cooldown: 2.2, splash: 70 }
   };
   const ROLE_LABELS = { melee: 'Mêlée', ranged: 'Distance', tank: 'Tank', siege: 'Siège' };
+  const ROLE_COIN_REWARD = { melee: 1, ranged: 2, tank: 5, siege: 8 };
   const AGES = [
     {
       name: 'Stone Age',
@@ -77,6 +78,11 @@
     epic: { label: 'Épique', base: 0.07, step: 0.15 },
     legendary: { label: 'Légendaire', base: 0.12, step: 0.2 }
   };
+  const SKILLS = [
+    { id: 'meteor', name: 'Météore', icon: '☄️', unlockTimeline: 3, description: 'Inflige des dégâts à tous les ennemis.' },
+    { id: 'rally', name: 'Rally', icon: '📣', unlockTimeline: 6, description: 'Double les dégâts pendant 10 secondes.' },
+    { id: 'heal', name: 'Soin', icon: '💚', unlockTimeline: 10, description: 'Restaure 50 % de la vie de la base.' }
+  ];
   const CARD_GROUPS = [
     {
       rarity: 'common',
@@ -295,9 +301,12 @@
       enemies: [],
       projectiles: [],
       wave: 0,
-      waveTimer: 1.5,
+      waveTimer: 8,
+      trickleTimer: 8,
       elapsed: 0,
       nextLane: 0,
+      skillsUsed: {},
+      rallyTimer: 0,
       bonuses: getCardBonuses()
     };
   }
@@ -306,6 +315,7 @@
     battle = createBattle();
     $('battle-message').classList.add('hidden');
     renderUnitDock();
+    renderSkillDock();
     renderBattleStatus();
   }
 
@@ -400,6 +410,7 @@
     };
     if (isPlayer) battle.units.push(unitObject);
     else battle.enemies.push(unitObject);
+    return unitObject;
   }
 
   function deployPlayerUnit(unitIndex) {
@@ -418,13 +429,20 @@
   function spawnEnemyWave() {
     battle.wave += 1;
     const wave = battle.wave;
-    const count = Math.min(2 + wave, 8);
+    const count = Math.min(12, Math.max(3, Math.round(3 * Math.pow(1.22, wave - 1))));
+    const bossWave = wave % 5 === 0;
     for (let index = 0; index < count; index += 1) {
       let unitIndex = 0;
       if (wave >= 2 && index % 3 === 2) unitIndex = 1;
-      if (wave >= 4 && index % 4 === 3) unitIndex = 2;
-      if (wave >= 6 && index % 5 === 4) unitIndex = 2;
+      if (wave >= 3 && index % 4 === 3) unitIndex = 2;
       spawnUnit('enemy', unitIndex, index % 3);
+    }
+    if (bossWave) {
+      const boss = spawnUnit('enemy', 2, 1);
+      boss.hp *= 3;
+      boss.maxHp *= 3;
+      boss.damage *= 1.5;
+      boss.icon = '👑';
     }
   }
 
@@ -446,7 +464,7 @@
     if (unit.dead) return;
     unit.dead = true;
     if (unit.side === 'enemy' && attackerSide === 'player') {
-      battle.coinsEarned += 5 * coinScale() * (1 + battle.bonuses.coinGain);
+      battle.coinsEarned += ROLE_COIN_REWARD[unit.role] * coinScale() * (1 + battle.bonuses.coinGain);
     }
   }
 
@@ -466,29 +484,35 @@
     }
   }
 
+  function getEffectiveDamage(unit) {
+    return unit.damage * (battle.rallyTimer > 0 ? 2 : 1);
+  }
+
   function fireAt(unit, target) {
+    const damage = getEffectiveDamage(unit);
     if (unit.range > 60) {
       battle.projectiles.push({
         x: unit.x,
         y: unit.y,
         target,
-        damage: unit.damage,
+        damage,
         splash: unit.splash,
         side: unit.side,
         speed: 420
       });
     } else {
-      dealDamage(target, unit.damage, unit.side);
+      dealDamage(target, damage, unit.side);
     }
   }
 
   function attackBase(unit, isPlayer) {
+    const damage = getEffectiveDamage(unit);
     if (isPlayer) {
-      battle.enemyBaseHp -= unit.damage;
-      battle.coinsEarned += coinScale() * (1 + battle.bonuses.coinGain);
+      battle.enemyBaseHp -= damage;
+      battle.coinsEarned += 0.5 * coinScale() * (1 + battle.bonuses.coinGain);
       if (battle.enemyBaseHp <= 0) endBattle('win');
     } else {
-      battle.playerBaseHp -= unit.damage;
+      battle.playerBaseHp -= damage;
       if (battle.playerBaseHp <= 0) endBattle('lose');
     }
   }
@@ -559,10 +583,16 @@
     const dt = rawDt * battleSpeed;
     battle.elapsed += dt;
     battle.food += getFoodRate() * dt;
+    if (battle.rallyTimer > 0) battle.rallyTimer = Math.max(0, battle.rallyTimer - dt);
     battle.waveTimer -= dt;
     if (battle.waveTimer <= 0) {
       spawnEnemyWave();
-      battle.waveTimer = 5;
+      battle.waveTimer = 18;
+    }
+    battle.trickleTimer -= dt;
+    if (battle.trickleTimer <= 0) {
+      spawnUnit('enemy', 0, Math.floor(Math.random() * 3));
+      battle.trickleTimer = 3;
     }
     battle.units.forEach(unit => updateUnit(unit, battle.enemies, dt, true));
     battle.enemies.forEach(unit => updateUnit(unit, battle.units, dt, false));
@@ -645,6 +675,14 @@
     $('food').textContent = formatNumber(battle ? battle.food : 0);
     $('food-rate').textContent = getFoodRate().toFixed(2);
     $('battle-coins').textContent = formatNumber(battle ? battle.coinsEarned : 0);
+    if (battle && battle.active) {
+      const nextWave = battle.wave + 1;
+      const bossLabel = nextWave % 5 === 0 ? ' · Boss' : '';
+      const rallyLabel = battle.rallyTimer > 0 ? ` · Rally ${Math.ceil(battle.rallyTimer)} s` : '';
+      $('wave-info').textContent = `Vague ${nextWave} dans ${Math.max(0, Math.ceil(battle.waveTimer))} s${bossLabel}${rallyLabel}`;
+    } else {
+      $('wave-info').textContent = 'Vague 1 dans 8 s';
+    }
     updateUnitButtons();
   }
 
@@ -676,6 +714,35 @@
       const battleActive = Boolean(battle && battle.active);
       button.disabled = !battleActive || locked || battle.food < cost;
     });
+  }
+
+  function renderSkillDock() {
+    $('skill-dock').innerHTML = SKILLS.map(skill => {
+      const locked = state.timeline < skill.unlockTimeline;
+      const used = Boolean(battle && battle.skillsUsed[skill.id]);
+      const disabled = locked || !battle || !battle.active || used;
+      const detail = locked ? `Timeline ${skill.unlockTimeline}` : used ? 'Utilisée' : skill.description;
+      return `
+        <button class="skill-card ${locked ? 'locked' : ''}" data-skill="${skill.id}" ${disabled ? 'disabled' : ''}>
+          <strong>${skill.icon} ${skill.name}</strong>
+          <small>${detail}</small>
+        </button>
+      `;
+    }).join('');
+  }
+
+  function useSkill(skillId) {
+    const skill = SKILLS.find(item => item.id === skillId);
+    if (!skill || !battle || !battle.active || state.timeline < skill.unlockTimeline || battle.skillsUsed[skillId]) return;
+    battle.skillsUsed[skillId] = true;
+    if (skillId === 'meteor') {
+      battle.enemies.forEach(enemy => dealDamage(enemy, 100 * playerScale() * (1 + battle.bonuses.damage), 'player'));
+    }
+    if (skillId === 'rally') battle.rallyTimer = 10;
+    if (skillId === 'heal') battle.playerBaseHp = Math.min(battle.playerMaxHp, battle.playerBaseHp + battle.playerMaxHp * 0.5);
+    renderSkillDock();
+    renderBattleStatus();
+    saveState();
   }
 
   function renderUpgrades() {
@@ -722,14 +789,18 @@
     `).join('');
   }
 
-  function rollRarity() {
+  function getRarityOdds() {
     const progress = (state.summonLevel - 1) / 19;
-    const odds = {
+    return {
       common: 0.8 - 0.3 * progress,
       rare: 0.15 + 0.15 * progress,
       epic: 0.04 + 0.11 * progress,
       legendary: 0.01 + 0.04 * progress
     };
+  }
+
+  function rollRarity() {
+    const odds = getRarityOdds();
     let roll = Math.random();
     for (const rarity of ['common', 'rare', 'epic', 'legendary']) {
       roll -= odds[rarity];
@@ -798,6 +869,8 @@
     $('summon-level').textContent = state.summonLevel;
     $('summon-progress-fill').style.width = `${state.summonProgress * 10}%`;
     $('summon-progress-text').textContent = `${state.summonProgress} / 10`;
+    const odds = getRarityOdds();
+    $('summon-odds').textContent = `Probabilités : commun ${(odds.common * 100).toFixed(0)} % · rare ${(odds.rare * 100).toFixed(0)} % · épique ${(odds.epic * 100).toFixed(0)} % · légendaire ${(odds.legendary * 100).toFixed(0)} %`;
     const summoningLocked = Boolean(battle && battle.active);
     $('summon-one').disabled = summoningLocked || state.gems < 100;
     $('summon-ten').disabled = summoningLocked || state.gems < 950;
@@ -851,6 +924,7 @@
     renderResources();
     renderBattleStatus();
     renderUnitDock();
+    renderSkillDock();
     renderUpgrades();
     renderCards();
     renderMissions();
@@ -934,6 +1008,10 @@
     const button = event.target.closest('[data-unit]');
     if (button && !button.disabled) deployPlayerUnit(Number(button.dataset.unit));
   });
+  $('skill-dock').addEventListener('click', event => {
+    const button = event.target.closest('[data-skill]');
+    if (button && !button.disabled) useSkill(button.dataset.skill);
+  });
   $('upgrade-list').addEventListener('click', event => {
     const button = event.target.closest('[data-action]');
     if (!button || button.disabled) return;
@@ -960,6 +1038,17 @@
     if (state.daily.adRewards >= 2) return;
     state.daily.adRewards += 1;
     state.gems += 100;
+    saveState();
+    renderAll();
+  });
+  $('reset-save').addEventListener('click', () => {
+    if (!confirm('Réinitialiser toute la progression ?')) return;
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch {}
+    state = defaultState();
+    ensureDaily();
+    showIdleMessage();
     saveState();
     renderAll();
   });
