@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>We Are the Warrior</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Prototype mobile</p>
+        <h1>We Are the Warrior</h1>
+      </div>
+      <div class="resources">
+        <span class="resource coins">🪙 <strong id="coins">0</strong></span>
+        <span class="resource gems">💎 <strong id="gems">0</strong></span>
+        <span class="resource">🕰️ <strong id="timeline-label">Timeline 1</strong></span>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Sections du jeu">
+      <button class="tab active" data-tab="battle">Bataille</button>
+      <button class="tab" data-tab="upgrades">Améliorations</button>
+      <button class="tab" data-tab="cards">Cartes</button>
+      <button class="tab" data-tab="missions">Missions</button>
+    </nav>
+
+    <section id="tab-battle" class="tab-panel active">
+      <div class="battle-header">
+        <div>
+          <p class="eyebrow" id="age-position">Âge 1 / 6</p>
+          <h2 id="age-name">Stone Age</h2>
+        </div>
+        <div class="battle-actions">
+          <button id="previous-age" class="icon-button" title="Bataille précédente">←</button>
+          <button id="next-age" class="icon-button" title="Bataille suivante">→</button>
+          <button id="mode-toggle" class="secondary-button">Mode : Attaque</button>
+          <button id="speed-toggle" class="secondary-button">Vitesse ×1</button>
+        </div>
+      </div>
+
+      <div class="base-bars">
+        <div class="base-bar player">
+          <span>Ta base</span>
+          <div class="bar"><div id="player-base-fill"></div></div>
+          <strong id="player-base-text">200 / 200</strong>
+        </div>
+        <div class="base-bar enemy">
+          <span>Base ennemie</span>
+          <div class="bar"><div id="enemy-base-fill"></div></div>
+          <strong id="enemy-base-text">800 / 800</strong>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="battlefield" width="960" height="420"></canvas>
+        <div id="battle-message" class="battle-message">
+          <h3>Prêt pour la bataille ?</h3>
+          <p>Déploie tes unités avec la nourriture et détruis la base ennemie.</p>
+          <button id="start-battle" class="primary-button">Commencer la bataille</button>
+        </div>
+      </div>
+
+      <div class="battle-status">
+        <span>🍖 <strong id="food">0</strong> nourriture</span>
+        <span>+<strong id="food-rate">1.00</strong>/s</span>
+        <span>🪙 <strong id="battle-coins">0</strong> gagnées</span>
+      </div>
+
+      <div id="unit-dock" class="unit-dock"></div>
+    </section>
+
+    <section id="tab-upgrades" class="tab-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Between battles</p>
+          <h2>Améliorations</h2>
+        </div>
+        <button id="evolve-button" class="primary-button">Évoluer</button>
+      </div>
+      <div id="upgrade-list" class="upgrade-list"></div>
+      <p class="hint">L’évolution avance d’un âge, paie le coût indiqué et remet à zéro les pièces ainsi que les améliorations. Les cartes et les gemmes sont conservées.</p>
+    </section>
+
+    <section id="tab-cards" class="tab-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Gacha passif</p>
+          <h2>Cartes de guerre</h2>
+        </div>
+        <div class="summon-actions">
+          <button id="summon-one" class="secondary-button">1 carte · 100 💎</button>
+          <button id="summon-ten" class="primary-button">10 cartes · 950 💎</button>
+        </div>
+      </div>
+      <div class="summon-level">
+        <div>
+          <strong>Niveau d’invocation <span id="summon-level">1</span></strong>
+          <p>Plus le niveau monte, plus les raretés augmentent.</p>
+        </div>
+        <div class="bar"><div id="summon-progress-fill"></div></div>
+        <span id="summon-progress-text">0 / 10</span>
+      </div>
+      <div id="card-bonuses" class="card-bonuses"></div>
+      <div id="card-grid" class="card-grid"></div>
+    </section>
+
+    <section id="tab-missions" class="tab-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Chaque jour</p>
+          <h2>Missions quotidiennes</h2>
+        </div>
+        <button id="simulated-ad" class="secondary-button">Pub simulée · +100 💎</button>
+      </div>
+      <div id="quest-list" class="quest-list"></div>
+    </section>
+
+    <footer>
+      Prototype inspiré de <strong>We Are Warriors!</strong> Les règles de combat, d’évolution et de cartes sont simplifiées pour rester jouables dans le navigateur.
+    </footer>
+  </main>
+  <script src="game.js" defer></script>
+</body>
+</html>
